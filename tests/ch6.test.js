@@ -245,20 +245,27 @@ test('6-5-3 範例播放中不看按鍵：中途碰別的鍵沒用', () => {
 });
 
 // ---------- 6-5-3 思考題 ----------
-test('6-5-3 思考：指撥開關點播，播到一半可以換歌、可以停', () => {
+const isNote = (x, code) => Math.abs(x.hp - (HALF[code] + 6)) <= 2;
+test('6-5-3 思考：撥 ON 就播；播放中撥別的開關不理；先把舊的撥 OFF，新的才接著播', () => {
   const s = simOf('CH6-5-3T 指撥開關點播可換歌.asm');
   assert.equal(record(s, 50).length, 0, '開關全 OFF 不出聲');
   s.dip.set(0, 1);                                   // SW1-1 ON：平安夜
   let n = notesOf(record(s, 1000));
-  assert.ok(Math.abs(n[0].ms - 375) < 12, `平安夜第一個音 6/8 拍 = 375ms，實際 ${n[0].ms}ms（太短就是剛點播就被當成換歌重播）`);
+  assert.ok(Math.abs(n[0].ms - 375) < 12, `平安夜第一個音 6/8 拍 = 375ms，實際 ${n[0].ms}ms`);
   [5, 6, 5].forEach((c, i) => near(n[i].hp, HALF[c], `平安夜第 ${i + 1} 個音`));
-  s.dip.set(0, 0); s.dip.set(2, 1);                  // 改撥 SW1-3：You are my Sunshine
+  s.dip.set(2, 1);                                   // 播放中再撥 SW1-3 ON：要不理它
+  n = notesOf(record(s, 1500));
+  assert.ok(n.length >= 2, '平安夜要繼續播');
+  assert.ok(isNote(n[0], 3) && n[0].ms > 700, `撥的當下正在唱的 Mi（2 拍）要接著唱完，不能被打斷重頭；實際只唱了 ${n[0].ms}ms`);
+  assert.ok(!n.some(x => isNote(x, 15)), '不能被 You are my Sunshine（低音 So 開頭）搶走');
+  assert.ok(n.every(x => [5, 6, 3].some(c => isNote(x, c))), '接下來還是平安夜的音（So La Mi）');
+  s.dip.set(0, 0);                                   // 把正在播的 SW1-1 撥 OFF
   const ev = record(s, 600);
   const t0 = ev[0] / 1000;
   n = notesOf(ev);
-  const first = n.find(x => x.hp === HALF[15] + 6 || Math.abs(x.hp - HALF[15] - 6) <= 2);
-  assert.ok(first, '應該改播 You are my Sunshine（低音 So 開頭）');
-  assert.ok(first.t0 - t0 < 80, `換歌要在 1/8 拍內反應，實際 ${(first.t0 - t0).toFixed(1)}ms`);
+  const sun = n.find(x => isNote(x, 15));             // 前面可能還有平安夜被切掉的半個音
+  assert.ok(sun, '舊的關掉後，接著播已經撥 ON 的 You are my Sunshine（低音 So 開頭）');
+  assert.ok(sun.t0 - t0 < 80, `換歌要在 1/8 拍內反應，實際 ${(sun.t0 - t0).toFixed(1)}ms`);
   s.dip.set(2, 0);                                   // 全部 OFF：停播
   runMs(s, 70);
   assert.ok(buzzerOff(s), '停播後 P3.7 要是 1（防燙）');
@@ -267,6 +274,20 @@ test('6-5-3 思考：指撥開關點播，播到一半可以換歌、可以停',
   n = notesOf(record(s, 1200));
   assert.ok(Math.abs(n[0].ms - 500) < 12, `茉莉花第一個音 1 拍 = 500ms，實際 ${n[0].ms}ms`);
   [3, 3, 5].forEach((c, i) => near(n[i].hp, HALF[c], `茉莉花第 ${i + 1} 個音`));
+});
+
+test('6-5-3 思考：開關一直撥著就從頭再唱，不會被編號比較小的開關搶走', () => {
+  const s = simOf('CH6-5-3T 指撥開關點播可換歌.asm');
+  s.dip.set(3, 1);                                   // SW1-4 ON：點仔膠（約 7.4 秒）
+  const ev = record(s, 1000);
+  s.dip.set(0, 1);                                   // 中途再撥 SW1-1 ON（編號比較小）
+  const n = notesOf(ev.concat(record(s, 7600)));
+  // 點仔膠開頭是 La La La（4、4、6 個 1/8 拍）
+  const starts = n.filter((x, i) => isNote(x, 6) && Math.abs(x.ms - 250) < 12
+    && n[i + 1] && isNote(n[i + 1], 6) && n[i + 2] && isNote(n[i + 2], 6) && Math.abs(n[i + 2].ms - 375) < 12);
+  assert.equal(starts.length, 2, '唱完要從頭再唱點仔膠（應看到兩次開頭）');
+  assert.ok(Math.abs(starts[1].t0 - starts[0].t0 - 7425) < 60, `第二遍約在 7.4 秒後開始，實際 ${(starts[1].t0 - starts[0].t0).toFixed(0)}ms`);
+  assert.ok(!n.some(x => isNote(x, 5) && Math.abs(x.ms - 375) < 12), '不能換成平安夜（So 375ms 開頭）');
 });
 
 // 撥 OFF 的時機掃過半個週期，停下來時蜂鳴器腳可能正好是 0 或 1，STOP 都要把它設回 1。
