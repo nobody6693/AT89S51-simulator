@@ -57,6 +57,7 @@ const P8R = (p) => Array.from({ length: 8 }, (_, i) => `P${p}.${7 - i}`);   // �
 const BOOK_SEG4 = { enabled: { seg7: true }, seg: P8R(0), digit: [...P8R(2).slice(0, 4), null, null, null, null], digitMode: 'direct' };
 const BOOK_SEG8 = { enabled: { seg7: true }, seg: P8R(0), digit: P8R(2), digitMode: 'direct' };
 const BOOK_SEG_KEY = { ...BOOK_SEG4, enabled: { seg7: true, keypad: true }, keyOut: P4(2, 0), keyIn: P4(2, 4) };
+const BOOK_STEP = { enabled: { stepper: true }, stepper: ['P0.3', 'P0.1', 'P0.2', 'P0.0'] };   // S0=B2 S1=B1 S2=A2 S3=A1
 export const EXAMPLE_WIRING = {
   '01': { enabled: {} },
   '02': { enabled: { keypad: true }, keyOut: P4(2, 0), keyIn: P4(2, 4), lcm: true },
@@ -94,6 +95,11 @@ export const EXAMPLE_WIRING = {
   'CH6-5-1': { enabled: {} },
   'CH6-5-2': { enabled: {} },
   'CH6-5-3': { enabled: {} },
+  // 課本第 8 章（步進馬達）：P0.0 → A1、P0.1 → B1、P0.2 → A2、P0.3 → B2
+  //   KDM+ JP7 的 S0~S3 依電路圖是 B2 B1 A2 A1，所以照名字對過去，不是 P0.0 接 S0
+  'CH8-3-1': BOOK_STEP, 'CH8-3-2': BOOK_STEP, 'CH8-3-3': BOOK_STEP, 'CH8-3-4': BOOK_STEP,
+  // 8-3-4 思考題：七節、鍵盤照第 3 章接，只有段碼改到 P1（P0 給馬達）
+  'CH8-3-4T': { ...BOOK_SEG_KEY, enabled: { seg7: true, keypad: true, stepper: true }, seg: P8R(1), stepper: BOOK_STEP.stepper },
 };
 export function wiringForExample(name) {
   if (EXAMPLE_WIRING[name]) return EXAMPLE_WIRING[name];
