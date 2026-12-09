@@ -100,6 +100,26 @@ test('Intel HEX 輸出可被模擬器載回，且行號對應正確', () => {
 });
 
 // ---------- 課本範例行為驗證 ----------
+test('1-4 LED 明暗閃爍：P1 在 0FH、F0H 之間交換，每個花樣約 0.1 秒', () => {
+  const s = simOf('CH1-4 LED明暗閃爍.asm');
+  const seq = [];
+  for (let t = 0; t < 1000; t += 1) {
+    runMs(s, 1);
+    const v = s.bus.latch[1];
+    if (seq.length === 0 || seq[seq.length - 1].v !== v) seq.push({ t, v });
+  }
+  // 開機 P1 = FFH（全暗），接著馬上輸出 0FH，之後 0FH / F0H 輪流
+  const vals = seq.map(e => e.v).filter(v => v !== 0xFF);
+  assert.ok(vals.length >= 9, `1 秒內應換約 10 次花樣，實際 ${vals.length}`);
+  assert.equal(vals[0], 0x0F, '第一個花樣是 PAT = 0FH（高四位元亮）');
+  for (let i = 1; i < vals.length; i++) assert.equal(vals[i], vals[i - 1] ^ 0xFF, '每次都是前一個花樣反相');
+  const ts = seq.filter(e => e.v !== 0xFF).map(e => e.t);
+  for (let i = 2; i < ts.length; i++) {
+    const d = ts[i] - ts[i - 1];
+    assert.ok(d >= 99 && d <= 102, `每個花樣應停約 100.6ms，實際 ${d}ms`);
+  }
+});
+
 test('2-7-1 嗶嗶電路：P0.0 撥 ON 才嗶，頻率 1KHz，靜音 0.1 秒', () => {
   const s = simOf('CH2-7-1 嗶嗶電路.asm');
   runMs(s, 50);
