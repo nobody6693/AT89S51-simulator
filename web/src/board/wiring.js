@@ -5,7 +5,7 @@ import { parsePin, pinName } from './util.js';
 // 每個接頭的描述（UI 與衝突偵測用）
 export const CONNECTORS = [
   { key: 'seg',       label: '七段 段選 a–dp (JP3 SEG)', width: 8, group: '七段顯示器' },
-  { key: 'digit',     label: '位選 X0–X7 (JP4 com)',       width: 8, group: '七段顯示器' },
+  { key: 'digit',     label: '位選 D7–D0 (JP4 com)',       width: 8, group: '七段顯示器' },
   { key: 'dec138',    label: '74LS138 A/B/C (JP5)',        width: 3, group: '七段顯示器' },
   { key: 'matrixRow', label: 'LED 陣列 列 R1–R8 (JP6)',    width: 8, group: 'LED 陣列' },
   { key: 'keyOut',    label: '鍵盤 KO0–KO3 掃描輸出 (JP8)', width: 4, group: '4×4 鍵盤' },
@@ -53,6 +53,7 @@ export const DEFAULT_WIRING = {
 const P8 = (p) => Array.from({ length: 8 }, (_, i) => `P${p}.${i}`);
 const P4 = (p, o) => Array.from({ length: 4 }, (_, i) => `P${p}.${o + i}`);
 const P8R = (p) => Array.from({ length: 8 }, (_, i) => `P${p}.${7 - i}`);   // 反過來：index 0 = P?.7
+// digit[i] = 畫面上第 i 位（0 = 最左），對到 JP4 絲印 D(7-i)：所以 P8R(2) 就是 P2.7→D7 … P2.0→D0，跟真板子照絲印接一樣
 // 課本的 4 位模組只接 P2.7~P2.4（左邊四位）；P2.3~P2.0 空著，鍵盤的讀回線才不會把右邊四位點亮
 const BOOK_SEG4 = { enabled: { seg7: true }, seg: P8R(0), digit: [...P8R(2).slice(0, 4), null, null, null, null], digitMode: 'direct' };
 const BOOK_SEG8 = { enabled: { seg7: true }, seg: P8R(0), digit: P8R(2), digitMode: 'direct' };
@@ -145,13 +146,13 @@ export class Wiring {
     if (en.seg7) {
       this.pins.seg.forEach((p, i) => add(`七段 seg${'abcdefg.'[i]}`, p));
       if (c.digitMode === '138') this.pins.dec138.forEach((p, i) => add(`74LS138 ${'ABC'[i]}`, p));
-      else this.pins.digit.forEach((p, i) => add(`位選 X${i}`, p));
+      else this.pins.digit.forEach((p, i) => add(`位選 D${7 - i}`, p));
     }
     if (en.matrix) {
       this.pins.matrixRow.forEach((p, i) => add(`陣列 R${i + 1}`, p));
       if (!en.seg7) {
         if (c.digitMode === '138') this.pins.dec138.forEach((p, i) => add(`74LS138 ${'ABC'[i]}`, p));
-        else this.pins.digit.forEach((p, i) => add(`行選 X${i}`, p));
+        else this.pins.digit.forEach((p, i) => add(`行選 D${7 - i}`, p));
       }
     }
     if (en.keypad) { this.pins.keyOut.forEach((p, i) => add(`鍵盤 KO${i}`, p)); this.pins.keyIn.forEach((p, i) => add(`鍵盤 KI${i}`, p)); }

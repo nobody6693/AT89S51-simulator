@@ -109,9 +109,12 @@ export const HEADERS = [
   },
   {
     id: 'KJP4', side: 'kdm', title: 'JP4  共用掃瞄信號', cols: 1, x: 553, y: 213.5, pitch: 9.6, horiz: true, labelSide: 'above',
-    note: '位選線 D7…D0，拉低 = 選中該位。七段與點矩陣共用。',
-    pins: [['D7', 'dev:digit.7'], ['D6', 'dev:digit.6'], ['D5', 'dev:digit.5'], ['D4', 'dev:digit.4'],
-           ['D3', 'dev:digit.3'], ['D2', 'dev:digit.2'], ['D1', 'dev:digit.1'], ['D0', 'dev:digit.0']],
+    note: '位選線 D7…D0，拉低 = 選中該位：D7 = 最左位、D0 = 最右位。七段與點矩陣共用。',
+    // dev:digit.i 是畫面上第 i 位（0 = 最左），也就是電路圖的 X_i。
+    // 電路圖 J20(X0)…J27(X7) 的絲印是 D7…D0，最左位由 D7 推（Q8 在左），所以 D7 → digit.0、D0 → digit.7。
+    // （以前寫成 D0 → digit.0，照絲印接會左右顛倒；範例預設接線剛好也反過來，兩個錯互相抵銷才沒被發現）
+    pins: [['D7', 'dev:digit.0'], ['D6', 'dev:digit.1'], ['D5', 'dev:digit.2'], ['D4', 'dev:digit.3'],
+           ['D3', 'dev:digit.4'], ['D2', 'dev:digit.5'], ['D1', 'dev:digit.6'], ['D0', 'dev:digit.7']],
   },
   {
     id: 'KJP6', side: 'kdm', title: 'JP6  LED 陣列', titleAt: [658, 186], cols: 1, x: 661.5, y: 207.5, pitch: 9.5, horiz: true, labelSide: 'above',

@@ -467,7 +467,7 @@ button.primary.running { box-shadow: 0 0 12px rgba(255,176,0,.7), 0 0 30px rgba(
       <span id="st-cycles">0 µs</span>
       <span id="st-reason"></span>
       <span id="st-hits"></span>
-      <span id="st-build">版本 2026/12/9 15:45:56</span>
+      <span id="st-build">版本 2026/12/15 14:33:23</span>
     </div>
   </header>
 
@@ -1545,7 +1545,7 @@ const { parsePin, pinName } = __mod("src/board/util.js");
 // 每個接頭的描述（UI 與衝突偵測用）
 const CONNECTORS = [
   { key: 'seg',       label: '七段 段選 a–dp (JP3 SEG)', width: 8, group: '七段顯示器' },
-  { key: 'digit',     label: '位選 X0–X7 (JP4 com)',       width: 8, group: '七段顯示器' },
+  { key: 'digit',     label: '位選 D7–D0 (JP4 com)',       width: 8, group: '七段顯示器' },
   { key: 'dec138',    label: '74LS138 A/B/C (JP5)',        width: 3, group: '七段顯示器' },
   { key: 'matrixRow', label: 'LED 陣列 列 R1–R8 (JP6)',    width: 8, group: 'LED 陣列' },
   { key: 'keyOut',    label: '鍵盤 KO0–KO3 掃描輸出 (JP8)', width: 4, group: '4×4 鍵盤' },
@@ -1593,6 +1593,7 @@ const DEFAULT_WIRING = {
 const P8 = (p) => Array.from({ length: 8 }, (_, i) => `P${p}.${i}`);
 const P4 = (p, o) => Array.from({ length: 4 }, (_, i) => `P${p}.${o + i}`);
 const P8R = (p) => Array.from({ length: 8 }, (_, i) => `P${p}.${7 - i}`);   // 反過來：index 0 = P?.7
+// digit[i] = 畫面上第 i 位（0 = 最左），對到 JP4 絲印 D(7-i)：所以 P8R(2) 就是 P2.7→D7 … P2.0→D0，跟真板子照絲印接一樣
 // 課本的 4 位模組只接 P2.7~P2.4（左邊四位）；P2.3~P2.0 空著，鍵盤的讀回線才不會把右邊四位點亮
 const BOOK_SEG4 = { enabled: { seg7: true }, seg: P8R(0), digit: [...P8R(2).slice(0, 4), null, null, null, null], digitMode: 'direct' };
 const BOOK_SEG8 = { enabled: { seg7: true }, seg: P8R(0), digit: P8R(2), digitMode: 'direct' };
@@ -1685,13 +1686,13 @@ class Wiring {
     if (en.seg7) {
       this.pins.seg.forEach((p, i) => add(`七段 seg${'abcdefg.'[i]}`, p));
       if (c.digitMode === '138') this.pins.dec138.forEach((p, i) => add(`74LS138 ${'ABC'[i]}`, p));
-      else this.pins.digit.forEach((p, i) => add(`位選 X${i}`, p));
+      else this.pins.digit.forEach((p, i) => add(`位選 D${7 - i}`, p));
     }
     if (en.matrix) {
       this.pins.matrixRow.forEach((p, i) => add(`陣列 R${i + 1}`, p));
       if (!en.seg7) {
         if (c.digitMode === '138') this.pins.dec138.forEach((p, i) => add(`74LS138 ${'ABC'[i]}`, p));
-        else this.pins.digit.forEach((p, i) => add(`行選 X${i}`, p));
+        else this.pins.digit.forEach((p, i) => add(`行選 D${7 - i}`, p));
       }
     }
     if (en.keypad) { this.pins.keyOut.forEach((p, i) => add(`鍵盤 KO${i}`, p)); this.pins.keyIn.forEach((p, i) => add(`鍵盤 KI${i}`, p)); }
@@ -2055,6 +2056,7 @@ __e.Keypad = Keypad;
 "src/board/display.js": function (__e) {
 // KDM+ 掃描式顯示：8 位數七段顯示器 + 8×8 LED 陣列
 // 兩者共用位選線 X0–X7（經 2N3906 PNP：X=0 → 該位/該行被選中）
+// X_i = 畫面上第 i 位（0 = 最左）= JP4 絲印 D(7-i)：D7 推最左位、D0 推最右位（見 ui/headers.js 的 KJP4）
 // 七段：共陽極，段線經 33Ω 到 JP3，段線 = 0 → 該段亮
 // 陣列：列線 R1–R8 經 33Ω 到 JP6，列線 = 0 且行被選 → 該點亮
 // 位選來源：JP4 直接 8 線，或 74LS138 由 JP5 的 A/B/C 解碼（輸出低態有效，恆有一路被選）
@@ -3144,9 +3146,12 @@ const HEADERS = [
   },
   {
     id: 'KJP4', side: 'kdm', title: 'JP4  共用掃瞄信號', cols: 1, x: 553, y: 213.5, pitch: 9.6, horiz: true, labelSide: 'above',
-    note: '位選線 D7…D0，拉低 = 選中該位。七段與點矩陣共用。',
-    pins: [['D7', 'dev:digit.7'], ['D6', 'dev:digit.6'], ['D5', 'dev:digit.5'], ['D4', 'dev:digit.4'],
-           ['D3', 'dev:digit.3'], ['D2', 'dev:digit.2'], ['D1', 'dev:digit.1'], ['D0', 'dev:digit.0']],
+    note: '位選線 D7…D0，拉低 = 選中該位：D7 = 最左位、D0 = 最右位。七段與點矩陣共用。',
+    // dev:digit.i 是畫面上第 i 位（0 = 最左），也就是電路圖的 X_i。
+    // 電路圖 J20(X0)…J27(X7) 的絲印是 D7…D0，最左位由 D7 推（Q8 在左），所以 D7 → digit.0、D0 → digit.7。
+    // （以前寫成 D0 → digit.0，照絲印接會左右顛倒；範例預設接線剛好也反過來，兩個錯互相抵銷才沒被發現）
+    pins: [['D7', 'dev:digit.0'], ['D6', 'dev:digit.1'], ['D5', 'dev:digit.2'], ['D4', 'dev:digit.3'],
+           ['D3', 'dev:digit.4'], ['D2', 'dev:digit.5'], ['D1', 'dev:digit.6'], ['D0', 'dev:digit.7']],
   },
   {
     id: 'KJP6', side: 'kdm', title: 'JP6  LED 陣列', titleAt: [658, 186], cols: 1, x: 661.5, y: 207.5, pitch: 9.5, horiz: true, labelSide: 'above',
@@ -4526,7 +4531,7 @@ class WiringPanel {
     });
     root.appendChild(sr);
     const groups = [
-      ['七段顯示器', [['段 a–dp (JP3)', cfg.seg, ['a','b','c','d','e','f','g','dp']], ['位選 X0–X7 (JP4)', cfg.digit, ['X0','X1','X2','X3','X4','X5','X6','X7']], ['74LS138 (JP5)', cfg.dec138, ['A','B','C']]]],
+      ['七段顯示器', [['段 a–dp (JP3)', cfg.seg, ['a','b','c','d','e','f','g','dp']], ['位選 D7–D0 (JP4)', cfg.digit, ['D7','D6','D5','D4','D3','D2','D1','D0']], ['74LS138 (JP5)', cfg.dec138, ['A','B','C']]]],
       ['LED 陣列', [['列 R1–R8 (JP6)', cfg.matrixRow, ['R1','R2','R3','R4','R5','R6','R7','R8']]]],
       ['4×4 鍵盤', [['掃描輸出 (JP8)', cfg.keyOut, ['KO0','KO1','KO2','KO3']], ['讀回 (JP8)', cfg.keyIn, ['KI0','KI1','KI2','KI3']]]],
       ['步進馬達', [['S0–S3 (JP7)', cfg.stepper, ['S0','S1','S2','S3']]]],

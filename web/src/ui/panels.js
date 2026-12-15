@@ -465,7 +465,7 @@ export class WiringPanel {
     });
     root.appendChild(sr);
     const groups = [
-      ['七段顯示器', [['段 a–dp (JP3)', cfg.seg, ['a','b','c','d','e','f','g','dp']], ['位選 X0–X7 (JP4)', cfg.digit, ['X0','X1','X2','X3','X4','X5','X6','X7']], ['74LS138 (JP5)', cfg.dec138, ['A','B','C']]]],
+      ['七段顯示器', [['段 a–dp (JP3)', cfg.seg, ['a','b','c','d','e','f','g','dp']], ['位選 D7–D0 (JP4)', cfg.digit, ['D7','D6','D5','D4','D3','D2','D1','D0']], ['74LS138 (JP5)', cfg.dec138, ['A','B','C']]]],
       ['LED 陣列', [['列 R1–R8 (JP6)', cfg.matrixRow, ['R1','R2','R3','R4','R5','R6','R7','R8']]]],
       ['4×4 鍵盤', [['掃描輸出 (JP8)', cfg.keyOut, ['KO0','KO1','KO2','KO3']], ['讀回 (JP8)', cfg.keyIn, ['KI0','KI1','KI2','KI3']]]],
       ['步進馬達', [['S0–S3 (JP7)', cfg.stepper, ['S0','S1','S2','S3']]]],
