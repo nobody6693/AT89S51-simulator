@@ -90,6 +90,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
 
 /* 左下角：停靠分頁（暫存器 / 反組譯 / 波形 / 接線 / 類比 / 週邊 / 輸出 / 記憶體）*/
 #dock { display: flex; flex-direction: column; min-height: 0; }
+#dock[hidden] { display: none; }   /* 用不到，整塊藏起來（display:flex 會蓋掉 hidden，要自己寫）*/
 #dock .tab { max-height: 42vh; }
 #tab-wave { height: 42vh; }
 /* 右欄：永遠是原始碼 */
@@ -250,7 +251,21 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
 #drop-hint { position: fixed; inset: 0; background: rgba(0,255,65,.08); border: 2px dashed var(--accent); display: flex; align-items: center; justify-content: center; font-size: 32.5px; letter-spacing: .1em; color: var(--accent); text-shadow: var(--glow); z-index: 99; pointer-events: none; }
 kbd { background: var(--well); border: 1px solid var(--line2); border-bottom-width: 2px; padding: 0 5px; font: inherit; font-size: 13.75px; color: var(--accent); }
 
-@media (max-width: 1250px) { #main { grid-template-columns: 1fr; } }
+/* 上下拖曳的分隔條：只有上下排的時候才出現 */
+#split { display: none; }
+
+/* 偏直的視窗（例如 21:9 螢幕切一半、直立螢幕）或偏窄：上面電路板、下面程式。
+   電路板的高度由 --board-h 決定（拖分隔條會改它），寬度跟著等比例，不會比視窗寬 */
+@media (max-aspect-ratio: 3/2), (max-width: 1250px) {
+  #main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 0; }
+  #left { overflow: visible; gap: 8px; }
+  #board-wrap { padding: 6px; }
+  /* 板子 viewBox 是 1784×848（寬 / 高 = 2.104）*/
+  #board-wrap svg { width: calc(min(100%, var(--board-h, 50vh) * 2.104) * var(--bz, 1)); margin: 0 auto; }
+  #split { display: block; height: 12px; cursor: row-resize; touch-action: none; position: relative; }
+  #split::after { content: ''; position: absolute; left: 50%; top: 4px; width: 64px; height: 4px; margin-left: -32px; border-radius: 2px; background: var(--line2); }
+  #split:hover::after, #split.drag::after { background: var(--accent); box-shadow: var(--glow-soft); }
+}
 
 /* ---------- 手機 / 直式平板 ---------- */
 @media (max-width: 900px) {
@@ -261,6 +276,8 @@ kbd { background: var(--well); border: 1px solid var(--line2); border-bottom-wid
   #left { display: contents; }
   #right { overflow: visible; min-height: 0; margin-top: 0; }
   #board-wrap { order: 1; } #serial-ext { order: 1; } #warnings { order: 2; } #right { order: 3; } #dock { order: 4; }
+  #split { display: none; }   /* 手機整頁往下捲，不用拖 */
+  #board-wrap svg { width: calc(100% * var(--bz, 1)); }
   .tab, #src-box { max-height: 65vh; }
   #tab-wave { height: 50vh; }
 

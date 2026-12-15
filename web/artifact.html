@@ -32,12 +32,13 @@
   </header>
 
   <main id="main">
-    <!-- 左邊：硬體，底下停靠各種監視面板 -->
+    <!-- 電路板。視窗偏直（例如半個 21:9 螢幕）時在上面，偏寬時在左邊 -->
     <section id="left">
       <div id="board-wrap"></div>
       <div id="serial-ext" class="card" hidden></div>
       <div id="warnings" class="card warn" hidden></div>
-      <div id="dock">
+      <!-- 以前左下角的監視面板（暫存器、反組譯…），用不到所以藏起來；元素留著，程式裡還有地方會找它 -->
+      <div id="dock" hidden>
         <nav id="tabs">
           <button data-tab="regs" class="active">暫存器</button>
           <button data-tab="disasm">反組譯</button>
@@ -64,7 +65,10 @@
       </div>
     </section>
 
-    <!-- 右邊：永遠是原始碼 -->
+    <!-- 上下排的時候拖這條調整電路板與程式的高度 -->
+    <div id="split" title="上下拖曳，調整電路板與程式各佔多少高度；點兩下恢復預設"></div>
+
+    <!-- 原始碼。偏直的視窗在電路板下面，偏寬的在右邊 -->
     <section id="right">
       <div id="src-bar">
         <span class="title">原始碼</span>

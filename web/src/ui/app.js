@@ -31,7 +31,7 @@ const sim = new Sim();
 window.sim = sim; // 方便在 console 裡玩
 const audio = new BuzzerAudio();
 let frameStartCycle = 0;
-let activeTab = 'regs';
+let activeTab = 'none';   // 監視面板藏起來了，沒有分頁要更新（見下面「分頁」）
 let uiTick = 0;
 
 const runner = new Runner(sim, {
@@ -204,10 +204,13 @@ async function openFile(file) {
 }
 
 // ---------- 分頁 ----------
-// 左下角的停靠分頁：暫存器 / 反組譯 / 波形 / 接線 / 類比 / 週邊 / 輸出 / 記憶體。
-// 右邊永遠是原始碼，不收進分頁。
+// 以前左下角的停靠分頁：暫存器 / 反組譯 / 波形 / 接線 / 類比 / 週邊 / 輸出 / 記憶體。
+// 使用者用不到，整塊藏起來（artifact.html 的 #dock hidden）；藏著的時候切分頁什麼都不做，
+// activeTab 維持 'none'，每一幀就不會去更新看不到的面板。要拿回來只要把 hidden 拿掉。
 const TAB_KEY = 'kt89s51.tab';
+const dockShown = () => !document.getElementById('dock').hidden;
 function switchTab(name) {
+  if (!dockShown()) return;
   if (!document.getElementById('tab-' + name)) name = 'regs';
   activeTab = name;
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('active', b.dataset.tab === name);
@@ -221,6 +224,37 @@ function switchTab(name) {
 }
 for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => switchTab(b.dataset.tab));
 try { switchTab(localStorage.getItem(TAB_KEY) || 'regs'); } catch { switchTab('regs'); }
+
+// ---------- 電路板 / 程式 上下分隔條 ----------
+// 上下排的時候（偏直的視窗，例如 21:9 螢幕切一半）拖這條，決定電路板多高、程式多高。
+// 存成「視窗高度的幾 %」，視窗大小變了比例不變；點兩下回到預設 50%。
+const BOARD_H_KEY = 'kt89s51.boardH';
+function setBoardH(vh) {
+  if (vh == null) { document.documentElement.style.removeProperty('--board-h'); return; }
+  document.documentElement.style.setProperty('--board-h', vh.toFixed(1) + 'vh');
+}
+try { const v = parseFloat(localStorage.getItem(BOARD_H_KEY)); if (v >= 15 && v <= 85) setBoardH(v); } catch {}
+{
+  const split = $('#split'), wrap = $('#board-wrap');
+  let drag = false;
+  split.addEventListener('pointerdown', (e) => { drag = true; split.classList.add('drag'); split.setPointerCapture(e.pointerId); e.preventDefault(); });
+  split.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    // 分隔條的位置 = 板子框的上緣 + 板子高度 + 框的內距；反推板子要多高
+    const top = wrap.getBoundingClientRect().top + 14;
+    const vh = Math.min(85, Math.max(15, (e.clientY - top) / innerHeight * 100));
+    setBoardH(vh);
+  });
+  const end = () => {
+    if (!drag) return;
+    drag = false; split.classList.remove('drag');
+    const v = parseFloat(document.documentElement.style.getPropertyValue('--board-h'));
+    try { if (v) localStorage.setItem(BOARD_H_KEY, String(v)); } catch {}
+  };
+  split.addEventListener('pointerup', end);
+  split.addEventListener('pointercancel', end);
+  split.addEventListener('dblclick', () => { setBoardH(null); try { localStorage.removeItem(BOARD_H_KEY); } catch {} });
+}
 
 // 原始碼整份複製到剪貼簿
 async function copySource() {
