@@ -565,6 +565,8 @@ function openFeedback() {
   if (!w) $('#st-reason').textContent = '瀏覽器擋掉了新視窗，請允許彈出視窗後再按一次';
 }
 $('#btn-feedback').addEventListener('click', openFeedback);
+// 一鍵拆線：板子上所有接線、杜邦線碰 GND 全部拆掉（原本在藏起來的「接線」分頁裡）
+$('#btn-unwire').addEventListener('click', () => board.disconnectAll());
 
 // 使用次數：線上版（github.io）才計。用 hits.sh 的徽章圖，每次打開網頁加一，
 // 不用帳號、不放 cookie。單檔離線版不會去連。數字直接顯示在徽章上，
