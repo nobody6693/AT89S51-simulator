@@ -485,7 +485,7 @@ button.primary.running { box-shadow: 0 0 12px rgba(255,176,0,.7), 0 0 30px rgba(
       <span id="st-cycles">0 µs</span>
       <span id="st-reason"></span>
       <span id="st-hits"></span>
-      <span id="st-build">版本 2026/12/15 17:41:40</span>
+      <span id="st-build">版本 2026/12/15 18:12:46</span>
     </div>
   </header>
 
@@ -4271,8 +4271,13 @@ class EditorPanel {
 
   getSource() { return this.ta.value; }
 
+  // 只有「開新檔 / 開檔 / 選範例」會呼叫這裡（打字不會）。換了一份檔案就從第一行開始看。
   setSource(src, diags = []) {
-    if (this.ta.value !== (src || '')) this.ta.value = src || '';
+    if (this.ta.value !== (src || '')) {
+      this.ta.value = src || '';
+      const box = this.root.parentElement;
+      if (box) { box.scrollTop = 0; box.scrollLeft = 0; }
+    }
     this.setDiagnostics(diags);
   }
   setDiagnostics(diags = []) {
@@ -4319,7 +4324,9 @@ class EditorPanel {
   }
 
   setBreakpoints(lineSet) { this.bp = lineSet; this._render(); }
-  setCurrent(line, scroll = true) {
+  // 標出目前執行到哪一行。**永遠不捲動原始碼**：使用者邊跑邊改程式，畫面自己跳走就沒辦法改了
+  // （以前停下來、重新載入時會把目前行捲到畫面中間，每改一個字就跳回第一條指令）。
+  setCurrent(line) {
     if (this.curLine === (line || -1)) return;
     const prev = this.curLine;
     this.curLine = line || -1;
@@ -4329,8 +4336,8 @@ class EditorPanel {
     if (prev >= 1 && g[prev - 1]) g[prev - 1].classList.remove('cur');
     if (this.curLine >= 1 && g[this.curLine - 1]) g[this.curLine - 1].classList.add('cur');
     this._marks(this.nLines || 0);
-    if (scroll && this.curLine >= 1) this.scrollTo(this.curLine);
   }
+  // 只給使用者自己點的東西用（例如點編譯錯誤訊息跳到那一行），程式不會自己呼叫
   scrollTo(line) {
     const box = this.root.parentElement;
     if (!box) return;
@@ -5353,7 +5360,7 @@ const runner = new Runner(sim, {
       if (activeTab === 'periph') periph.update();
       if (activeTab === 'regs') regs.update();
       const line = sim.lineOfAddr(sim.cpu.pc);
-      source.setCurrent(line, !info.running);
+      source.setCurrent(line);   // 只標目前行，不捲動
       if (activeTab === 'disasm') disasmP.update();
       if (activeTab === 'memory') memory.update();
       output.setWarnings(sim.warnings);
@@ -5365,7 +5372,7 @@ const runner = new Runner(sim, {
   },
   // 重新執行時要把上一次的停止原因清掉，不然狀態列會一直寫著「手動暫停」
   onStart() { $('#st-reason').textContent = ''; setRunButton(); },
-  onStop(reason) { $('#st-reason').textContent = reason; setRunButton(); regs.update(); disasmP.update(); memory.update(); periph.update(); source.setCurrent(sim.lineOfAddr(sim.cpu.pc), true); },
+  onStop(reason) { $('#st-reason').textContent = reason; setRunButton(); regs.update(); disasmP.update(); memory.update(); periph.update(); source.setCurrent(sim.lineOfAddr(sim.cpu.pc)); },
 });
 window.runner = runner;
 
@@ -5493,7 +5500,7 @@ function afterLoad() {
   frameStartCycle = 0;
   runner.reset();
   regs.update(); disasmP.update(); memory.update(); periph.update();
-  source.setCurrent(sim.lineOfAddr(sim.cpu.pc), true);
+  source.setCurrent(sim.lineOfAddr(sim.cpu.pc));
   setRunButton(); updateStatus();
 }
 async function openFile(file) {
@@ -5584,7 +5591,7 @@ const CHIP = 'AT89S51';
 const autoRerun = () => true;      // 改完就重跑，跟真的燒錄上去一樣
 function markDirty(src) {
   current.source = src;
-  source.setCurrent(-1, false);
+  source.setCurrent(-1);
   clearTimeout(editTimer);
   editTimer = setTimeout(() => { recompileFromEditor(autoRerun()); saveDraft(); }, 500);
   $('#st-reason').textContent = '已修改…';

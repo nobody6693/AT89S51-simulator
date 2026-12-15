@@ -183,8 +183,13 @@ export class EditorPanel {
 
   getSource() { return this.ta.value; }
 
+  // 只有「開新檔 / 開檔 / 選範例」會呼叫這裡（打字不會）。換了一份檔案就從第一行開始看。
   setSource(src, diags = []) {
-    if (this.ta.value !== (src || '')) this.ta.value = src || '';
+    if (this.ta.value !== (src || '')) {
+      this.ta.value = src || '';
+      const box = this.root.parentElement;
+      if (box) { box.scrollTop = 0; box.scrollLeft = 0; }
+    }
     this.setDiagnostics(diags);
   }
   setDiagnostics(diags = []) {
@@ -231,7 +236,9 @@ export class EditorPanel {
   }
 
   setBreakpoints(lineSet) { this.bp = lineSet; this._render(); }
-  setCurrent(line, scroll = true) {
+  // 標出目前執行到哪一行。**永遠不捲動原始碼**：使用者邊跑邊改程式，畫面自己跳走就沒辦法改了
+  // （以前停下來、重新載入時會把目前行捲到畫面中間，每改一個字就跳回第一條指令）。
+  setCurrent(line) {
     if (this.curLine === (line || -1)) return;
     const prev = this.curLine;
     this.curLine = line || -1;
@@ -241,8 +248,8 @@ export class EditorPanel {
     if (prev >= 1 && g[prev - 1]) g[prev - 1].classList.remove('cur');
     if (this.curLine >= 1 && g[this.curLine - 1]) g[this.curLine - 1].classList.add('cur');
     this._marks(this.nLines || 0);
-    if (scroll && this.curLine >= 1) this.scrollTo(this.curLine);
   }
+  // 只給使用者自己點的東西用（例如點編譯錯誤訊息跳到那一行），程式不會自己呼叫
   scrollTo(line) {
     const box = this.root.parentElement;
     if (!box) return;

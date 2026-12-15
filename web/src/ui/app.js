@@ -47,7 +47,7 @@ const runner = new Runner(sim, {
       if (activeTab === 'periph') periph.update();
       if (activeTab === 'regs') regs.update();
       const line = sim.lineOfAddr(sim.cpu.pc);
-      source.setCurrent(line, !info.running);
+      source.setCurrent(line);   // 只標目前行，不捲動
       if (activeTab === 'disasm') disasmP.update();
       if (activeTab === 'memory') memory.update();
       output.setWarnings(sim.warnings);
@@ -59,7 +59,7 @@ const runner = new Runner(sim, {
   },
   // 重新執行時要把上一次的停止原因清掉，不然狀態列會一直寫著「手動暫停」
   onStart() { $('#st-reason').textContent = ''; setRunButton(); },
-  onStop(reason) { $('#st-reason').textContent = reason; setRunButton(); regs.update(); disasmP.update(); memory.update(); periph.update(); source.setCurrent(sim.lineOfAddr(sim.cpu.pc), true); },
+  onStop(reason) { $('#st-reason').textContent = reason; setRunButton(); regs.update(); disasmP.update(); memory.update(); periph.update(); source.setCurrent(sim.lineOfAddr(sim.cpu.pc)); },
 });
 window.runner = runner;
 
@@ -187,7 +187,7 @@ function afterLoad() {
   frameStartCycle = 0;
   runner.reset();
   regs.update(); disasmP.update(); memory.update(); periph.update();
-  source.setCurrent(sim.lineOfAddr(sim.cpu.pc), true);
+  source.setCurrent(sim.lineOfAddr(sim.cpu.pc));
   setRunButton(); updateStatus();
 }
 async function openFile(file) {
@@ -278,7 +278,7 @@ const CHIP = 'AT89S51';
 const autoRerun = () => true;      // 改完就重跑，跟真的燒錄上去一樣
 function markDirty(src) {
   current.source = src;
-  source.setCurrent(-1, false);
+  source.setCurrent(-1);
   clearTimeout(editTimer);
   editTimer = setTimeout(() => { recompileFromEditor(autoRerun()); saveDraft(); }, 500);
   $('#st-reason').textContent = '已修改…';
